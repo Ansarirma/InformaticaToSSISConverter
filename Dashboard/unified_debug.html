@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informatica to SSIS | Debugger Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --accent: #38bdf8;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+        .container { max-width: 1400px; margin: 0 auto; padding: 2rem; }
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; }
+        .logo { display: flex; align-items: center; gap: 1rem; }
+        .to { color: var(--accent); }
+        .status-badge {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+            padding: 0.5rem 1rem;
+            border-radius: 99px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .mono-text {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.9rem;
+            color: #4ade80;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            white-space: pre-wrap;
+        }
+        .code-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        .code-box {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 1.5rem;
+            border-radius: 0.5rem;
+            overflow: auto;
+            max-height: 500px;
+        }
+        h3 { font-size: 1rem; margin-bottom: 1rem; color: var(--text-secondary); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo"><h1>Informatica <span class="to">→</span> SSIS</h1></div>
+            <div class="status-badge">Debug Session Active</div>
+        </header>
+
+        <div class="card">
+            <h3>📜 Debug Logs</h3>
+            <div id="debug-log" class="mono-text"></div>
+        </div>
+
+        <div class="code-grid">
+            <div class="card">
+                <h3>📄 Source: Informatica XML</h3>
+                <pre id="informatica-xml" class="code-box"></pre>
+            </div>
+            <div class="card">
+                <h3>🚀 Target: SSIS Package (.dtsx)</h3>
+                <pre id="ssis-xml" class="code-box"></pre>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const data = {
+            "InformaticaXml": `<MAPPING NAME="m_Load_Employees" DESCRIPTION="Load Employees to Data Warehouse">\n  <TRANSFORMATION NAME="SQ_Employees" TYPE="Source Qualifier" REUSABLE="NO">\n    <TRANSFORMFIELD NAME="Employee_ID" DATATYPE="number" PRECISION="10" SCALE="0" PORTTYPE="INPUT/OUTPUT" />\n    <TRANSFORMFIELD NAME="First_Name" DATATYPE="varchar2" PRECISION="50" SCALE="0" PORTTYPE="INPUT/OUTPUT" />\n    <TRANSFORMFIELD NAME="Last_Name" DATATYPE="varchar2" PRECISION="50" SCALE="0" PORTTYPE="INPUT/OUTPUT" />\n    <TRANSFORMFIELD NAME="Salary" DATATYPE="number" PRECISION="15" SCALE="2" PORTTYPE="INPUT/OUTPUT" />\n  </TRANSFORMATION>\n  <INSTANCE NAME="Employees" TYPE="SOURCE" REUSABLE="NO" />\n  <INSTANCE NAME="SQ_Employees" TYPE="TRANSFORMATION" REUSABLE="NO" />\n  <INSTANCE NAME="Dim_Employees" TYPE="TARGET" REUSABLE="NO" />\n  <CONNECTOR FROMINSTANCE="Employees" FROMFIELD="Employee_ID" TOINSTANCE="SQ_Employees" TOFIELD="Employee_ID" />\n  <CONNECTOR FROMINSTANCE="SQ_Employees" FROMFIELD="Employee_ID" TOINSTANCE="Dim_Employees" TOFIELD="Emp_Key" />\n  <CONNECTOR FROMINSTANCE="SQ_Employees" FROMFIELD="Salary" TOINSTANCE="Dim_Employees" TOFIELD="SalaryAmount" />\n</MAPPING>`,
+            "SSISXml": `<?xml version="1.0" encoding="utf-8"?>\n<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts" DTS:ExecutableType="Microsoft.Package">\n  <DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>\n  <DTS:ConnectionManagers>\n    <DTS:ConnectionManager DTS:ObjectName="Source_Connection">\n        <DTS:ObjectData><DTS:ConnectionManager DTS:ConnectionString="Data Source=HR_DB;Provider=OraOLEDB.Oracle;" /></DTS:ObjectData>\n    </DTS:ConnectionManager>\n  </DTS:ConnectionManagers>\n  <DTS:Executables>\n    <DTS:Executable DTS:ExecutableType="Microsoft.Pipeline">\n      <DTS:ObjectData>\n        <pipeline version="1">\n          <components>\n            <component componentClassID="Microsoft.OLEDBSource" name="OLEDBSource_Employees">\n                <properties><property name="SqlCommand">SELECT * FROM Employees</property></properties>\n            </component>\n            <component componentClassID="Microsoft.OLEDBDestination" name="OLEDBDestination_Dim_Employees">\n                <properties><property name="OpenRowset">Dim_Employees</property></properties>\n            </component>\n          </components>\n        </pipeline>\n      </DTS:ObjectData>\n    </DTS:Executable>\n  </DTS:Executables>\n</DTS:Executable>`,
+            "Log": "Started conversion...\nAPI Configuration Verified.\nProcessing Informatica Mapping: m_Load_Employees\n[INFO] 1 Source, 1 Target, 1 Transformation detected.\nRequesting Generation via Gemini AI...\nStatus: Success\nOutput: ConvertedPackage.dtsx"
+        };
+
+        document.getElementById('debug-log').textContent = data.Log;
+        document.getElementById('informatica-xml').textContent = data.InformaticaXml;
+        document.getElementById('ssis-xml').textContent = data.SSISXml;
+    </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts" DTS:ExecutableType="Microsoft.Package">
+  <DTS:Property DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager DTS:ObjectName="Source_Connection">
+        <DTS:ObjectData><DTS:ConnectionManager DTS:ConnectionString="Data Source=HR_DB;Provider=OraOLEDB.Oracle;" /></DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:Executables>
+    <DTS:Executable DTS:ExecutableType="Microsoft.Pipeline">
+      <DTS:ObjectData>
+        <pipeline version="1">
+          <components>
+            <component componentClassID="Microsoft.OLEDBSource" name="OLEDBSource_Employees">
+                <properties><property name="SqlCommand">SELECT * FROM Employees</property></properties>
+            </component>
+            <component componentClassID="Microsoft.OLEDBDestination" name="OLEDBDestination_Dim_Employees">
+                <properties><property name="OpenRowset">Dim_Employees</property></properties>
+            </component>
+          </components>
+        </pipeline>
+      </DTS:ObjectData>
+    </DTS:Executable>
+  </DTS:Executables>
+</DTS:Executable>
